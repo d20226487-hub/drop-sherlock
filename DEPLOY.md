@@ -261,7 +261,34 @@ failed silently per crypto.py:decrypt) — re-enter via UI.
 
 ## 5. Updates and redeploys
 
-### 5.1. Code update
+### 5.0. `./deploy.sh` (server is a git checkout)
+
+```bash
+cd /opt/drop-sherlock
+./deploy.sh              # refuses while a run is pending/running
+FORCE=1 ./deploy.sh      # deploy anyway (stops the run in progress)
+```
+
+It pulls (`git pull --ff-only`), rebuilds and restarts the stack, then frees
+the disk space the previous build left behind:
+
+- `docker image prune` filtered to this stack's images
+  (`label=com.docker.compose.project=drop-sherlock`): only untagged, unused
+  leftovers of earlier builds. Never `-a`, so other tools' images on a shared
+  server are never touched.
+- `docker builder prune --filter until=168h`: build cache unused for a week
+  (the cache is server-wide; trimming it only slows other tools' next build).
+
+Last it prints `docker compose ps` and `docker system df`. A manual
+`docker compose up -d --build` skips the cleanup; the next `deploy.sh` run
+catches up. Behind Traefik, set `COMPOSE_FILE` in `.env` first (see
+[`deploy/traefik/README.md`](deploy/traefik/README.md) step 2) — the script
+refuses to run on a Traefik server without it.
+
+Container logs are capped per service in `docker-compose.yml` (json-file,
+10 MB × 5). Containers outside this stack — Traefik, say — need their own cap.
+
+### 5.1. Code update (rsync from a local machine)
 
 > **NEVER add `--delete-excluded` to this command.** It caused repeated
 > production data loss via automated update scripts (diagnosed 2026-08-11).

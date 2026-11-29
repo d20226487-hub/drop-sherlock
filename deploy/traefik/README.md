@@ -57,6 +57,11 @@ SITE_HOST=drop-sherlock.mrba-stage1.xyz
 # the public Traefik hostname (https only — Traefik redirects from
 # http if you have the redirect middleware).
 CORS_ALLOW_ORIGINS=https://drop-sherlock.mrba-stage1.xyz
+
+# Make every plain `docker compose ...` command (and ./deploy.sh) use the
+# Traefik override — no -f flags to remember. deploy.sh refuses to run on a
+# Traefik server without it.
+COMPOSE_FILE=docker-compose.yml:docker-compose.traefik.yml
 ```
 
 `HTTP_PORT` / `HTTPS_PORT` are ignored in this mode (no host port
