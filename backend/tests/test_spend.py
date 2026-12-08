@@ -223,6 +223,21 @@ def test_summary_this_month(fresh_db, sp):
     assert feats[("ahrefs", "linked_domains")]["units"] == 2_500_000
 
 
+def test_availability_lookups_per_provider(fresh_db, sp):
+    """The dashboard says how many Domainr requests were used (2026-12-08)."""
+    _ev(fresh_db, "2026-11-02", "availability", "domainr", calls=40, units=40)
+    _ev(fresh_db, "2026-11-05", "availability", "domainr", calls=60, units=60)
+    _ev(fresh_db, "2026-11-05", "availability", "whoisfreaks", calls=7, units=7)
+    _ev(fresh_db, "2026-10-20", "availability", "domainr", calls=500, units=500)
+    fresh_db.commit()
+    s = sp.summary("this_month", today=TODAY)
+    assert s["availability"]["calls"] == 107
+    assert s["availability"]["by_provider"] == [
+        {"provider": "domainr", "calls": 100}, {"provider": "whoisfreaks", "calls": 7}]
+    assert sp.summary("2026-10", today=TODAY)["availability"]["by_provider"] == [
+        {"provider": "domainr", "calls": 500}]
+
+
 def test_summary_other_periods_and_months(fresh_db, sp):
     _seed_summary(fresh_db, sp)
     last = sp.summary("last_month", today=TODAY)

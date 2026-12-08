@@ -72,6 +72,12 @@ function Tile({
 
 const MONTH_RE = /^\d{4}-\d{2}$/;
 
+// Display names of the paid availability providers (2026-12-08).
+const AVAILABILITY_PROVIDERS: Record<string, string> = {
+  domainr: "Domainr",
+  whoisfreaks: "WhoisFreaks",
+};
+
 function fmtMonth(m: string): string {
   return new Date(`${m}-01T00:00:00`).toLocaleDateString(undefined, {
     month: "long",
@@ -241,6 +247,14 @@ export function SpendCard() {
                 <>
                   {ts.lookupsSub(data.availability.calls)}
                   {!data.availability.priced && ` · ${ts.noPrice}`}
+                  {(data.availability.by_provider ?? []).map((p) => (
+                    <div key={p.provider}>
+                      {ts.providerLookups(
+                        AVAILABILITY_PROVIDERS[p.provider] ?? p.provider,
+                        fmtCount(p.calls),
+                      )}
+                    </div>
+                  ))}
                 </>
               }
             />

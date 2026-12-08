@@ -133,6 +133,8 @@ export type AvailabilitySettings = {
   availability__cache_ttl_hours: string;
   availability__skip_registered: string;
   availability__skip_horizon_days: string;
+  // Confirm RDAP "available" (404) with Domainr (2026-12-08). "true"|"false".
+  availability__rdap_confirm__enabled: string;
   // Retention prune (added 2026-05-14). Strings to match the rest of
   // the settings shape; 0 in either field disables that cap.
   availability__retention_days: string;
@@ -261,7 +263,14 @@ export type SpendSummary = {
     this_month_units: number;
   };
   whois_history: { calls: number; units: number; usd: number; priced: boolean };
-  availability: { calls: number; units: number; usd: number; priced: boolean };
+  availability: {
+    calls: number;
+    units: number;
+    usd: number;
+    priced: boolean;
+    // Lookups per paid provider in the period, most used first (2026-12-08).
+    by_provider: { provider: string; calls: number }[];
+  };
   ai_models: {
     provider: string;
     model: string;

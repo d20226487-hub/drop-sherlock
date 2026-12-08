@@ -784,6 +784,10 @@ def _summarize(groups: list[dict], prices: dict, pricing: dict,
     unit_priced = {"whois_history": wf_price > 0,
                    "availability": wf_price > 0 or domainr_price > 0}
     unpriced_models: dict[tuple, int] = {}
+    # Paid availability lookups per provider (Domainr / WhoisFreaks) in the
+    # period, so the dashboard can say how many Domainr requests were used
+    # (2026-12-08).
+    availability_by_provider: dict[str, int] = {}
     ahrefs_by_month: dict[str, int] = {}
     jobs: dict = {}
     ahrefs_job_month: dict[tuple, int] = {}
@@ -845,6 +849,9 @@ def _summarize(groups: list[dict], prices: dict, pricing: dict,
             j["availability_usd"] += cost
         t = totals[kind]
         t["calls"] += g["calls"]
+        if kind == "availability":
+            availability_by_provider[g["provider"]] = (
+                availability_by_provider.get(g["provider"], 0) + g["calls"])
         t["units"] += g["units"]
         if kind in unit_priced and unit_cost(kind, g["provider"], 1) is None and g["units"]:
             unit_priced[kind] = False
@@ -930,7 +937,11 @@ def _summarize(groups: list[dict], prices: dict, pricing: dict,
             "this_month_units": ahrefs_by_month.get(this_month, 0),
         },
         "whois_history": {**totals["whois_history"], "priced": unit_priced["whois_history"]},
-        "availability": {**totals["availability"], "priced": unit_priced["availability"]},
+        "availability": {
+            **totals["availability"], "priced": unit_priced["availability"],
+            "by_provider": [{"provider": p, "calls": n} for p, n in
+                            sorted(availability_by_provider.items(), key=lambda x: -x[1])],
+        },
         "ai_models": sorted(ai_models.values(), key=lambda r: (-r["usd"], -r["calls"])),
         "features": sorted(features.values(),
                            key=lambda r: (_KIND_ORDER.get(r["kind"], 9), -r["usd"],

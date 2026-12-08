@@ -134,6 +134,27 @@ def _extract_expires_on(body: dict[str, Any]) -> date | None:
     return None
 
 
+def _is_rdap_not_found(r: httpx.Response) -> bool:
+    """True when a 404 is the registry's own RDAP "no such object" answer
+    (2026-12-08). Registries send it as application/rdap+json — Verisign
+    (.com/.net) with an EMPTY body, most others with an RDAP error object
+    (rdapConformance / errorCode 404). A proxy's or a firewall's 404 page
+    (HTML, plain text) is neither, so it must not read as "available"."""
+    ctype = (r.headers.get("content-type") or "").lower()
+    body: Any = None
+    if r.content:
+        try:
+            body = r.json()
+        except (json.JSONDecodeError, ValueError):
+            body = None
+    if isinstance(body, dict) and body.get("errorCode") not in (None, 404, "404"):
+        return False                      # an RDAP error, but not "not found"
+    if "rdap+json" in ctype:
+        return True
+    return isinstance(body, dict) and (
+        "rdapConformance" in body or body.get("errorCode") in (404, "404"))
+
+
 async def check(domain: str, client: httpx.AsyncClient | None = None) -> ProviderResult:
     """One RDAP check. Caller may pass a shared httpx.AsyncClient for
     connection pooling across a batch."""
@@ -199,6 +220,20 @@ async def check(domain: str, client: httpx.AsyncClient | None = None) -> Provide
 
         latency = int((time.monotonic() - started) * 1000)
         if r.status_code == 404:
+            if not _is_rdap_not_found(r):
+                # A 404 that isn't the registry's RDAP answer — a proxy's or
+                # a firewall's page. Not evidence the name is free: let the
+                # next provider decide (2026-12-08).
+                return ProviderResult(
+                    provider="rdap",
+                    status=STATUS_ERROR,
+                    latency_ms=latency,
+                    error_message=(
+                        "RDAP 404 without an RDAP body "
+                        f"({r.headers.get('content-type') or 'no content-type'})"
+                    ),
+                    error_category=ERR_CAT_RDAP,
+                )
             return ProviderResult(
                 provider="rdap",
                 status=STATUS_AVAILABLE,

@@ -247,6 +247,36 @@ export function AvailabilityEditor() {
         />
       </section>
 
+      {/* Confirm RDAP "available" with Domainr (2026-12-08). */}
+      <section className="space-y-2">
+        <header>
+          <h3 className="text-base font-semibold">{a.settingsRdapConfirmHeading}</h3>
+          <p className="text-xs text-neutral-600 dark:text-neutral-400">
+            {a.settingsRdapConfirmHint}
+          </p>
+        </header>
+        <label className="flex items-center gap-2 text-sm cursor-pointer">
+          <input
+            type="checkbox"
+            checked={cfg.availability__rdap_confirm__enabled !== "false"}
+            disabled={busy}
+            onChange={(e) =>
+              setOne(
+                "availability__rdap_confirm__enabled",
+                e.target.checked ? "true" : "false",
+              )
+            }
+          />
+          {a.settingsRdapConfirmLabel}
+        </label>
+        {cfg.availability__rdap_confirm__enabled !== "false" &&
+          cfg.availability__domainr__enabled !== "true" && (
+            <p className="text-xs text-amber-700 dark:text-amber-400">
+              {a.settingsRdapConfirmNeedsDomainr}
+            </p>
+          )}
+      </section>
+
       {/* Skip policy */}
       <section className="space-y-2">
         <header>

@@ -9,7 +9,7 @@ new rows written.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 
 import httpx
@@ -21,6 +21,7 @@ from ..app_settings import (
     get_cache_ttl_hours,
     get_provider_rate_limits,
     is_provider_enabled,
+    is_rdap_confirm_enabled,
 )
 from ..db import SessionLocal
 from ..models import AvailabilityCheck
@@ -35,6 +36,7 @@ from .common import (
     STATUS_ERROR,
     STATUS_NOT_SUPPORTED,
     STATUS_REGISTERED,
+    STATUS_UNKNOWN,
     normalize_domain,
 )
 from .suffix import (
@@ -261,6 +263,41 @@ def _build_availability_result(
     )
 
 
+async def _confirm_rdap_available(
+    domain: str, results: list[ProviderResult], rdap: ProviderResult,
+) -> ProviderResult:
+    """Second opinion on an RDAP "available" (2026-12-08). A registry's 404
+    can be wrong (some answer 404 while throttling), and reserved / premium
+    names are "not found" yet can't be registered — Domainr reports both.
+
+    - Domainr says registered (taken, reserved, premium…): its answer wins,
+      and RDAP's trace row is downgraded to "unknown" so no stored row says
+      "available" (the runner and the cache read those rows).
+    - Domainr says available: confirmed; Domainr's row is the answer.
+    - Domainr can't answer (error, quota, unknown): RDAP's answer stands.
+    Skipped when the setting is off, Domainr is off, or Domainr was already
+    asked in this walk. `results` is updated in place."""
+    if (
+        not is_rdap_confirm_enabled()
+        or not is_provider_enabled("domainr")
+        or any(r.provider == "domainr" for r in results)
+    ):
+        return rdap
+    second = await _call_provider("domainr", domain, _metered_provider_client())
+    results.append(second)
+    if second.status == STATUS_REGISTERED:
+        i = results.index(rdap)
+        results[i] = replace(
+            rdap,
+            status=STATUS_UNKNOWN,
+            error_message="RDAP: not found (404), but Domainr says registered",
+        )
+        return second
+    if second.status == STATUS_AVAILABLE:
+        return second
+    return rdap
+
+
 async def run_cascade_network(
     domain: str, *, client: httpx.AsyncClient,
 ) -> CascadeOutcome:
@@ -314,6 +351,12 @@ async def run_cascade_network(
         if r.is_terminal:
             terminal = r
             break
+    if (
+        terminal is not None
+        and terminal.provider == "rdap"
+        and terminal.status == STATUS_AVAILABLE
+    ):
+        terminal = await _confirm_rdap_available(domain, results, terminal)
     return CascadeOutcome(
         _build_availability_result(domain, results, terminal), results,
     )

@@ -1723,6 +1723,13 @@ AVAILABILITY_DEFAULTS: dict[str, str] = {
     # registries' per-IP throttle. Empty = direct (current behavior).
     # Applies to RDAP ONLY — WhoisFreaks is a paid API and stays direct.
     "availability__rdap__proxies":        "",
+    # Confirm an RDAP "available" (404) with Domainr before showing it
+    # (2026-12-08). A 404 can be wrong — some registries answer 404 while
+    # throttling, and reserved / premium names are "not found" yet can't
+    # be registered — and Domainr reports those. One paid request per
+    # domain RDAP calls available; skipped while Domainr is off or has no
+    # key, and RDAP's answer stands if Domainr can't answer.
+    "availability__rdap_confirm__enabled": "true",
     "availability__domainr__rps":         "5",
     "availability__domainr__max_concurrent": "4",
     "availability__whois__rps":           "1",
@@ -1870,6 +1877,14 @@ def is_provider_enabled(provider: str) -> bool:
     return _availability_bool(
         f"availability__{provider}__enabled",
         AVAILABILITY_DEFAULTS[f"availability__{provider}__enabled"] == "true",
+    )
+
+
+def is_rdap_confirm_enabled() -> bool:
+    """Confirm RDAP "available" answers with Domainr (2026-12-08)."""
+    return _availability_bool(
+        "availability__rdap_confirm__enabled",
+        AVAILABILITY_DEFAULTS["availability__rdap_confirm__enabled"] == "true",
     )
 
 

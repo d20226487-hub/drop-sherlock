@@ -108,6 +108,7 @@ const messagesEn = {
       ahrefsPerMonth: "$ is counted per calendar month — pick a month period",
       creditsSub: (n: number) => `${n.toLocaleString()} credits`,
       lookupsSub: (n: number) => `${n.toLocaleString()} lookups`,
+      providerLookups: (provider: string, n: string) => `${provider}: ${n} requests`,
       noPrice: "no price set",
       estimatedNote: (usd: string) =>
         `Includes ${usd} estimated at today's prices, for AI calls made before their model had a price.`,
@@ -2331,6 +2332,12 @@ const messagesEn = {
       webshareLastFetchLabel: "Last refresh",
       webshareLastErrorLabel: "Last error",
       webshareNever: "never",
+      settingsRdapConfirmHeading: "Confirm RDAP “available” with Domainr",
+      settingsRdapConfirmHint:
+        "RDAP's “not found” can be wrong: some registries answer it while throttling, and reserved or premium names are “not found” yet can't be registered. When ON, every domain RDAP calls available is re-checked with Domainr (one paid request each); Domainr's “taken” wins. If Domainr can't answer, RDAP's answer stands.",
+      settingsRdapConfirmLabel: "enabled",
+      settingsRdapConfirmNeedsDomainr:
+        "Domainr is off, so nothing is confirmed — enable Domainr above for this to work.",
       settingsSkipHeading: "Skip-registered policy",
       settingsSkipHint:
         "When ON, registered domains whose expiration is beyond the horizon below are skipped during analysis — saves Ahrefs units. Domains about to drop still flow through.",
@@ -3328,6 +3335,7 @@ const messagesRu: Messages = {
       ahrefsPerMonth: "$ считается по календарным месяцам — выберите месяц",
       creditsSub: (n) => `кредитов: ${n.toLocaleString()}`,
       lookupsSub: (n) => `проверок: ${n.toLocaleString()}`,
+      providerLookups: (provider, n) => `${provider}: ${n} запросов`,
       noPrice: "цена не задана",
       estimatedNote: (usd) =>
         `Включает ${usd}, оценённые по сегодняшним ценам, — за вызовы ИИ, сделанные до того, как у модели появилась цена.`,
@@ -5566,6 +5574,12 @@ const messagesRu: Messages = {
       webshareLastFetchLabel: "Последнее обновление",
       webshareLastErrorLabel: "Последняя ошибка",
       webshareNever: "никогда",
+      settingsRdapConfirmHeading: "Подтверждать «свободен» от RDAP через Domainr",
+      settingsRdapConfirmHint:
+        "«Не найден» от RDAP бывает ошибкой: некоторые реестры так отвечают при ограничении запросов, а зарезервированные и премиум-имена «не найдены», но зарегистрировать их нельзя. Когда ВКЛ, каждый домен, который RDAP назвал свободным, перепроверяется в Domainr (один платный запрос на домен); если Domainr говорит «занят» — побеждает он. Если Domainr не ответил, остаётся ответ RDAP.",
+      settingsRdapConfirmLabel: "включено",
+      settingsRdapConfirmNeedsDomainr:
+        "Domainr выключен, поэтому подтверждения не будет — включите Domainr выше.",
       settingsSkipHeading: "Политика «пропускать зарегистрированные»",
       settingsSkipHint:
         "Когда ВКЛ, зарегистрированные домены с истечением дальше горизонта ниже пропускаются при анализе — экономит юниты Ahrefs. Домены, скоро освобождающиеся, проходят анализ.",
